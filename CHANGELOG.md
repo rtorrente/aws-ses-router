@@ -1,3 +1,10 @@
+# [1.1.0-alpha.1](https://github.com/rtorrente/aws-ses-router/compare/v1.0.1-alpha.2...v1.1.0-alpha.1) (2026-12-09)
+
+
+### Features
+
+* pass recipient context to custom handlers and use normalized recipient for forwarding ([cdd9fc9](https://github.com/rtorrente/aws-ses-router/commit/cdd9fc90796598192af8ae6ea39b8252fb71aff9))
+
 ## [1.0.1-alpha.2](https://github.com/rtorrente/aws-ses-router/compare/v1.0.1-alpha.1...v1.0.1-alpha.2) (2026-09-02)
 
 
