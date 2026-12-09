@@ -37,8 +37,8 @@ export const handler = createSesLambdaHandler({
     // Forward to one or more addresses (exact match)
     { match: 'hello@example.com', handler: ['alice@gmail.com', 'bob@gmail.com'] },
 
-    // Custom handler -- receives the raw RFC 2822 email string
-    { match: 'support@example.com', handler: async (rawEmail) => {
+    // Custom handler -- receives the raw RFC 2822 email string and a context object
+    { match: 'support@example.com', handler: async (rawEmail, { recipient, messageId }) => {
       // parse, store, send to a webhook, etc.
     }},
 
@@ -68,7 +68,13 @@ interface HandlerEntry {
   handler: string[] | EmailHandlerFn | null; // forward list, async function, or null to ignore
 }
 
-type EmailHandlerFn = (rawEmail: string) => Promise<void>;
+type EmailHandlerFn = (rawEmail: string, context: EmailHandlerContext) => Promise<void>;
+
+interface EmailHandlerContext {
+  recipient: string;  // normalised (lowercased) recipient address that matched this entry
+  messageId: string;  // SES message ID
+  mail: SESMail;      // raw SES mail metadata from the event record (aws-lambda type)
+}
 ```
 
 ### Handler matching order
@@ -86,7 +92,7 @@ Put more specific entries (exact addresses) before broader ones (regexps) to con
 | Value | Behaviour |
 |---|---|
 | `string[]` | Forwards the email to the listed addresses via SES |
-| `EmailHandlerFn` | Calls the async function with the raw RFC 2822 email string |
+| `EmailHandlerFn` | Calls the async function with the raw RFC 2822 email string and an `EmailHandlerContext` |
 | `null` | Silently ignores the email (no forwarding, no warning) |
 
 ### Auto-reply detection
@@ -101,6 +107,24 @@ When a handler is an array of addresses, the library rewrites the email before s
 - Rewrites `From` using `overrideForwardFrom` (keeps original display name) if set, or falls back to the original recipient address
 - Adds `Reply-To` pointing to the original sender
 - Adds `Auto-Submitted: auto-generated` to prevent reply loops
+
+#### Forwarding with custom options
+
+`forwardEmail` is exported, so a custom handler can reuse the built-in forwarding with per-entry settings (e.g. a different configuration set), or combine it with other processing:
+
+```ts
+import { forwardEmail } from 'aws-ses-router';
+
+{ match: 'vip@example.com', handler: async (rawEmail, { recipient }) => {
+  await forwardEmail({
+    rawEmail,
+    recipients: ['boss@gmail.com'],
+    originalRecipient: recipient,
+    overrideForwardFrom: 'vip-forward@example.com',
+    forwardConfigurationSetName: 'vip-tracking',
+  });
+}},
+```
 
 ### Logger
 

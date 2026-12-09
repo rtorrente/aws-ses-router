@@ -1,4 +1,18 @@
-export type EmailHandlerFn = (rawEmail: string) => Promise<void>;
+import type { SESMail } from "aws-lambda";
+
+export interface EmailHandlerContext {
+  /** The SES recipient address (lowercased) that matched this handler entry */
+  recipient: string;
+  /** The SES message ID */
+  messageId: string;
+  /** The raw SES mail metadata from the event record */
+  mail: SESMail;
+}
+
+export type EmailHandlerFn = (
+  rawEmail: string,
+  context: EmailHandlerContext,
+) => Promise<void>;
 
 export type HandlerValue = string[] | EmailHandlerFn | null;
 

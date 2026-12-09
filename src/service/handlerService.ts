@@ -66,7 +66,7 @@ export const processRecord = async (
         await forwardEmail({
           rawEmail,
           recipients: handler,
-          originalRecipient: recipient,
+          originalRecipient: normalized,
           overrideForwardFrom: config.overrideForwardFrom,
           forwardConfigurationSetName: config.forwardConfigurationSetName,
         });
@@ -74,7 +74,11 @@ export const processRecord = async (
         logger.info(
           `[ses-handler] Dispatching ${mail.messageId} for ${recipient} to custom handler`,
         );
-        await handler(rawEmail);
+        await handler(rawEmail, {
+          recipient: normalized,
+          messageId: mail.messageId,
+          mail,
+        });
       }
     }),
   );
