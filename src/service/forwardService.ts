@@ -22,19 +22,31 @@ const removeHeader = (headers: string, name: string): string =>
     "",
   );
 
+// Matches a header and its folded continuation lines.
+const headerRegex = (name: string): RegExp =>
+  new RegExp(`^${name}:[ \\t]*(.*(?:\\r?\\n[ \\t]+.*)*)`, "im");
+
 const rewriteFrom = (
   originalFrom: string,
   originalRecipient: string,
   overrideForwardFrom?: string,
 ): string => {
+  const from = originalFrom.replace(/[\r\n]+/g, " ").trim();
+  const start = from.lastIndexOf("<");
+  const end = from.indexOf(">", start);
+  const hasBrackets = start !== -1 && end !== -1;
+  const name = hasBrackets ? from.slice(0, start).trim() : "";
+  const address = hasBrackets ? from.slice(start + 1, end).trim() : from;
+
   if (overrideForwardFrom) {
-    const displayName = originalFrom.replace(/<.*>/, "").trim();
-    return displayName
-      ? `${displayName} <${overrideForwardFrom}>`
+    return name
+      ? `${name} <${overrideForwardFrom}>`
       : `<${overrideForwardFrom}>`;
   }
-  const encodedFrom = originalFrom.replace("<", "at ").replace(">", "");
-  return `${encodedFrom} <${originalRecipient}>`;
+  const quoted = address.replace(/["\\]/g, "\\$&");
+  return name
+    ? `${name} "at ${quoted}" <${originalRecipient}>`
+    : `"${quoted}" <${originalRecipient}>`;
 };
 
 export const forwardEmail = async ({
@@ -57,18 +69,24 @@ export const forwardEmail = async ({
   let headers = rawEmail.slice(0, separatorIndex);
   const body = rawEmail.slice(separatorIndex);
 
-  const fromMatch = /^From:[ \t]*(.+)$/im.exec(headers);
-  const originalFrom = fromMatch?.[1]?.trim() ?? "";
+  const originalFrom = (headerRegex("From").exec(headers)?.[1] ?? "")
+    .replace(/\r?\n[ \t]+/g, " ")
+    .trim();
 
   headers = HEADERS_TO_REMOVE.reduce(removeHeader, headers);
 
   const sender = overrideForwardFrom ?? originalRecipient;
 
-  headers = headers.replace(
-    /^From:[ \t]*.*$/im,
-    `From: ${rewriteFrom(originalFrom, originalRecipient, overrideForwardFrom)}`,
+  const newFrom = rewriteFrom(
+    originalFrom,
+    originalRecipient,
+    overrideForwardFrom,
   );
-  headers = headers.replace(/^To:[ \t]*.*$/im, `To: ${recipients.join(", ")}`);
+  headers = headers.replace(headerRegex("From"), () => `From: ${newFrom}`);
+  headers = headers.replace(
+    headerRegex("To"),
+    () => `To: ${recipients.join(", ")}`,
+  );
 
   if (originalFrom && !/^Reply-To:/im.test(headers)) {
     headers += `\r\nReply-To: ${originalFrom}`;
