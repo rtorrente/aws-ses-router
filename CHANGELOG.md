@@ -1,3 +1,10 @@
+# [1.1.0-alpha.2](https://github.com/rtorrente/aws-ses-router/compare/v1.1.0-alpha.1...v1.1.0-alpha.2) (2026-12-09)
+
+
+### Bug Fixes
+
+* handle folded and bare From headers when forwarding ([76c1219](https://github.com/rtorrente/aws-ses-router/commit/76c1219c52f60b2c78ebaf7b9c75d255ad143734))
+
 # [1.1.0-alpha.1](https://github.com/rtorrente/aws-ses-router/compare/v1.0.1-alpha.2...v1.1.0-alpha.1) (2026-12-09)
 
 
